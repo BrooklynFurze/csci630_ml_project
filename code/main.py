@@ -3,8 +3,10 @@ import pandas as pd
 from pathlib import Path
 from PIL import Image
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, classification_report, f1_score, precision_score, recall_score
+from sklearn.metrics import accuracy_score, classification_report, f1_score, precision_score, recall_score, top_k_accuracy_score
 from sklearn.model_selection import train_test_split
+from skimage.feature import hog
+
 
 def clean_data(df, image_dir):
     # Count missing values per column
@@ -71,14 +73,43 @@ def load_image_dataset(filenames, image_dir, dimensions, variant):
     if (variant == "pad"):
         for filename in filenames:
             image = load_image_pad(filename, image_dir, dimensions)
-            images.append(image.flatten())
+            images.append(image)
     elif (variant == "stretch"): 
         for filename in filenames:
             image = load_image_stretch(filename, image_dir, dimensions)
-            images.append(image.flatten())
-    
+            images.append(image)
 
     return np.array(images)
+
+def calculate_metrics(model_name, model, x_test, y_test):
+    pred = model.predict(x_test)
+    
+    output = {
+        'Model': model_name,
+        'Accuracy': accuracy_score(y_test, pred),
+        'Macro Precision': precision_score(y_test, pred, average='macro', zero_division=0),
+        'Macro Recall': recall_score(y_test, pred, average='macro', zero_division=0),
+        'Macro F1 Score': f1_score(y_test, pred, average='macro', zero_division=0),
+    }
+    return output
+
+def calculate_hog(images):
+    features = []
+    for image in images:    
+        hog_features = hog(
+            image,
+            orientations=9,
+            pixels_per_cell=(4, 4),
+            cells_per_block=(2, 2),
+            block_norm='L2-Hys',
+            transform_sqrt=True,
+            feature_vector=True,
+            channel_axis=-1
+        )
+
+        features.append(hog_features)
+
+    return np.array(features, dtype=np.float32)
 
 
 def main():
@@ -117,10 +148,25 @@ def main():
     #so the resizing will have two variants: stretching (distorts image) and padding (doesn't distort image)
     #and however many variations of image dimensions are desired
 
-    x_train_images_stretch = load_image_dataset(x_train, image_dir, 64, "stretch")
-    x_test_images_stretch = load_image_dataset(x_test, image_dir, 64, "stretch")
-    x_train_images_pad = load_image_dataset(x_train, image_dir, 64, "pad")
-    x_test_images_pad = load_image_dataset(x_test, image_dir, 64, "pad")
+    x_train_images_stretch = load_image_dataset(x_train, image_dir, 128, "stretch")
+    x_test_images_stretch = load_image_dataset(x_test, image_dir, 128, "stretch")
+    x_train_images_pad = load_image_dataset(x_train, image_dir, 128, "pad")
+    x_test_images_pad = load_image_dataset(x_test, image_dir, 128, "pad")
+
+    #trying it out with hog versions of the images instead
+    x_train_images_stretch_hog = calculate_hog(x_train_images_stretch)
+    x_test_images_stretch_hog = calculate_hog(x_test_images_stretch)
+    x_train_images_pad_hog = calculate_hog(x_train_images_pad)
+    x_test_images_pad_hog = calculate_hog(x_test_images_pad)
+
+    print("Stretch NOT hog shape: ", x_train_images_stretch.shape)
+    print("Stretch hog shape: ", x_train_images_stretch_hog.shape)
+
+    #hog needs non flattened but random forest classifier <=2 dimensions so non hog data needs to be flattened
+    x_train_images_stretch = x_train_images_stretch.reshape(x_train_images_stretch.shape[0], -1)
+    x_train_images_pad = x_train_images_pad.reshape(x_train_images_pad_hog.shape[0], -1)
+    x_test_images_stretch = x_test_images_stretch.reshape(x_test_images_stretch.shape[0], -1)
+    x_test_images_pad = x_test_images_pad.reshape(x_test_images_pad.shape[0], -1)
 
     #normalize 
     x_train_images_stretch = x_train_images_stretch / 255.0
@@ -140,30 +186,61 @@ def main():
         random_state=35, 
         n_jobs=-1
     )
+    rf_strech_hog = RandomForestClassifier(
+        n_estimators=100, 
+        max_depth=50, 
+        random_state=35, 
+        n_jobs=-1
+    )
+    rf_pad_hog = RandomForestClassifier(
+        n_estimators=100, 
+        max_depth=50, 
+        random_state=35, 
+        n_jobs=-1
+    )
+
 
     rf_stretch.fit(x_train_images_stretch, y_train)
     rf_pad.fit(x_train_images_pad, y_train)
+    rf_strech_hog.fit(x_train_images_stretch_hog, y_train)
+    rf_pad_hog.fit(x_train_images_pad_hog, y_train)
 
     #evaluating
     # 50 classes means on a random guess it should only be getting it right 2% of the time
-    y_pred_stretch = rf_stretch.predict(x_test_images_stretch)
-    y_pred_pad = rf_pad.predict(x_test_images_pad)
+    metrics = []
+    metrics.append(calculate_metrics("Stretch", rf_stretch, x_test_images_stretch, y_test))
+    metrics.append(calculate_metrics("Pad", rf_pad, x_test_images_pad, y_test))
+    metrics.append(calculate_metrics("Stretch + HOG", rf_strech_hog, x_test_images_stretch_hog, y_test))
+    metrics.append(calculate_metrics("Pad + HOG", rf_pad_hog, x_test_images_pad_hog, y_test))
+    metrics_df = pd.DataFrame(metrics)
     print("Metrics per model:")
+    print(metrics_df.to_string())
 
-    print("Stretch Accuracy:", accuracy_score(y_test, y_pred_stretch))
-    print("Stretch Macro Precision: ", precision_score(y_test, y_pred_stretch, average='macro', zero_division=0))
-    print("Stretch Macro Recall: ", recall_score(y_test, y_pred_stretch, average='macro', zero_division=0))
-    print("Stretch Macro F1: ", f1_score(y_test, y_pred_stretch, average='macro', zero_division=0))
+    #for some reason the best accuracy I can get is 14.7%
+    #also its way worse when you use HOG apparently
 
-    print()
-
-    print("Pad Accuracy:", accuracy_score(y_test, y_pred_pad))
-    print("Pad Macro Precision: ", precision_score(y_test, y_pred_pad, average='macro', zero_division=0))
-    print("Pad Macro Recall: ", recall_score(y_test, y_pred_pad, average='macro', zero_division=0))
-    print("Pad Macro F1: ", f1_score(y_test, y_pred_pad, average='macro', zero_division=0))
-
-    #TODO more methods of analyzing the images to try and get better metrics
     #TODO analyze which classes its struggling on for the presentation
+    
+    print("Metrics for the best model (Stretch):")
+    y_pred = rf_stretch.predict(x_test_images_stretch)
+    y_pred_prob = rf_stretch.predict_proba(x_test_images_stretch)
+    top_5_accuracy = top_k_accuracy_score(
+        y_test,
+        y_pred_prob,
+        k=5,
+        labels=rf_stretch.classes_
+    )
+    print("Top 5 accuracy score for best performing model: ", top_5_accuracy)
+    print("Accuracy per class: ")
+    report = classification_report(
+        y_test,
+        y_pred,
+        output_dict=True
+    )
+    for class_name in rf_stretch.classes_:
+        accuracy = report[str(class_name)]['recall']
+        print(f"Class {class_name}: {accuracy}%")
+
 
 
 
