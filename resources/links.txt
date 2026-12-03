@@ -1,0 +1,1 @@
+https://www.geeksforgeeks.org/machine-learning/hog-feature-visualization-in-python-using-skimage/

@@ -1,4 +1,4 @@
-# CSCI 630 Small Scale Bird Photo ID
+# CSCI 630 Bird Image ID
 
 Project developers: Theo Furze
 
@@ -39,4 +39,6 @@ csci630_ml_project
 
 This step is required to avoid pushing the 3000 raw training and test files to Github
 
-3. Run main.py and view results in the terminal
+3. Run pip install -r requirements.txt
+
+4. Run main.py and view results in the terminal
