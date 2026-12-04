@@ -11,8 +11,8 @@ to test against, but first, each test image must be labeled.
 
 Bird ID assistance provided by members of RIT Birding Club.
 ID | Bird Name
-0 
-1 | American Crow?
+0  | Albatross
+1 | American Crow
 2 | Fish Crow
 3 | House Finch
 4 | Northern flicker
@@ -20,17 +20,17 @@ ID | Bird Name
 6 | Scissor tailed flycatcher
 7
 8 | American goldfinch
-9 | Grackle? Some sort of grackle?
+9 | Boat tailed / long tailed grackle
 10 | Western Grebe
 11 | Evening Grosbeak
 12 | Red Crossbill
-13
-14
-15
-16 | American Herring Gull or Ring Billed Gull
-17 | Some sort of hummingbird 
-18 | Storm Petrel???
-19
+13 | Heermanns Gull
+14 | Herring Gull
+15 | Ivory Gull
+16 | Ring Billed Gull
+17 | Ruby throated hummingbird
+18 | 
+19 | 
 20 | Eastern Meadowlark
 21 | Hooded Merganser
 22 | White breasted nuthatch
@@ -38,26 +38,26 @@ ID | Bird Name
 24 | Ovenbird
 25 | Olive Sided Flycatcher
 26 | Greater Roadrunner
-27
-28 | Prothonotary Warbler
-29
-30
+27 | Fox Sparrow
+28 | 
+29 |
+30 | Song Sparrow
 31 | White crowned sparrow
-32
-33 | Barn swallow??? Some sort of swallow
-34 | Different kind of swallow??
-35
-36 | Arctic Tern? Some sort of tern
-37
-38
-39 | Pine warbler
-40
-41
-42
-43
+32 | White throated sparrow
+33 | Barn swallow
+34 | Tree swallow
+35 | Storm Petrel
+36 | 
+37 | Blue headed vireo
+38 | White eyed vireo
+39 | Blue winged warbler
+40 | Cerulean warbler
+41 | Nashville warbler
+42 | Prothonotary warbler
+43 | Northern waterthrush
 44 | Red bellied woodpecker
 45 | Red headed woodpecker
-46
-47 | Carolina wren?
-48 | Cactus wren?
-49
+46 | Cactus wren
+47 | Carolina wren
+48 | Marsh wren
+49 | Common yellowthroat

@@ -10,7 +10,7 @@ from sklearn.model_selection import train_test_split
 from skimage.feature import hog
 from tensorflow.keras import layers, models
 
-
+#Cleans the dataset before it is further manipulated by stretching, padding, hog, etc
 def clean_data(df, image_dir):
     # Count missing values per column
     # There are none, but just to demonstrate for posterity
@@ -47,6 +47,7 @@ def clean_data(df, image_dir):
     ]
     print(class_counts.to_string(index=False))
 
+#handles loading an image with stretching
 def load_image_stretch(filename, image_dir, dimensions):
     image_path = image_dir / str(filename)
 
@@ -56,6 +57,7 @@ def load_image_stretch(filename, image_dir, dimensions):
 
     return np.array(image)
 
+#handles loading an image with padding (black pixels)
 def load_image_pad(filename, image_dir, dimensions):
     image_path = image_dir / str(filename)
 
@@ -70,6 +72,8 @@ def load_image_pad(filename, image_dir, dimensions):
     new_image.paste(image, (x_offset, y_offset))
     return np.array(new_image)
 
+#loads all images from the dataset in an order dictated by variant
+# used variant="pad" to get images padded to the same dimensions, variant="stretch" to get images stretched to the same dimensions
 def load_image_dataset(filenames, image_dir, dimensions, variant):
     images = []
 
@@ -84,6 +88,7 @@ def load_image_dataset(filenames, image_dir, dimensions, variant):
 
     return np.array(images)
 
+# calculates the metrics for random forest models
 def calculate_metrics_rf(model_name, model, x_test, y_test):
     pred = model.predict(x_test)
     y_pred_prob = model.predict_proba(x_test)
@@ -98,6 +103,7 @@ def calculate_metrics_rf(model_name, model, x_test, y_test):
     }
     return output
 
+#calculates the metrics for CNN models
 def calculate_metrics_cnn(model_name, model, x_test, y_test):
     #have to do it differently because cnn is a sequential model and I can't just do predict_proba on it
     raw_cnn_output = model.predict(x_test, verbose=0)
@@ -114,6 +120,7 @@ def calculate_metrics_cnn(model_name, model, x_test, y_test):
     }
     return cnn_metrics
 
+#calculates the hog valeus for a list of images and outputs the list of hog values
 def calculate_hog(images):
     features = []
     for image in images:    
@@ -132,21 +139,19 @@ def calculate_hog(images):
 
     return np.array(features, dtype=np.float32)
 
+# outputs CNN model based on images (not hog vectored images)
 def train_cnn(x_train, y_train):
     model = models.Sequential([
         layers.Input(shape=(128, 128, 3)),
-        # Convolutional base (extracts visual features)
         layers.Conv2D(32, (3, 3), activation='relu'),
         layers.MaxPooling2D((2, 2)),
         layers.Conv2D(128, (3, 3), activation='relu'),
         layers.MaxPooling2D((2, 2)),
         layers.Conv2D(128, (3, 3), activation='relu'),
-        
-        # Dense classification head (makes final predictions)
         layers.Flatten(),
         layers.Dense(128, activation="relu"),
         layers.Dropout(0.5),
-        layers.Dense(50)  # 50 output classes
+        layers.Dense(50)  # needs to stay 50 because theres 50 output classes
     ])
     model.compile(
         optimizer='adam',
@@ -155,6 +160,7 @@ def train_cnn(x_train, y_train):
     model.fit(x_train, y_train, epochs=10, verbose=2)
     return model
 
+# outputs CNN model based on hog vectors
 def train_hog_cnn(x_train, y_train):
     #I have to do this differently because hog is a different shape than the input images
     input_shape = x_train.shape[1:]  
@@ -208,7 +214,6 @@ def main():
     # overall goal is to compare and contrast different methods
     #so the resizing will have two variants: stretching (distorts image) and padding (doesn't distort image)
     #and however many variations of image dimensions are desired
-
     x_train_images_stretch = load_image_dataset(x_train, image_dir, 128, "stretch")
     x_test_images_stretch = load_image_dataset(x_test, image_dir, 128, "stretch")
     x_train_images_pad = load_image_dataset(x_train, image_dir, 128, "pad")
